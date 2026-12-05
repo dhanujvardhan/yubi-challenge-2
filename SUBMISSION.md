@@ -2,7 +2,7 @@
 **Candidate Name:** Dhanuj Vardhan Goyal  
 **Institution & Roll Identifier:** Vellore Institute of Technology (VIT) | 23BAI10141  
 **GitHub Repository Link:** https://github.com/Dhanujvardhan/yubi-challenge-2  
-**Target Commit Hash:** [FINAL_COMMIT_SHA]
+**Target Commit Hash:** `79f33c5138996c065ca98c8a81d4c3cf6f423d7a` (frozen code baseline; HEAD adds this SHA)
 
 ## 1. Problem Definition
 Illiquid fixed-income instruments (unlisted debentures, structured debt, thinly traded corporate bonds) lack continuous order-book price discovery. Mark-to-market engines must infer Clean Price, Yield-to-Maturity (YTM), and Credit Spread from sparse, stale, and missing microstructure signals while issuing mathematically calibrated uncertainty intervals reflecting liquidity scarcity, credit quality, and duration sensitivity.
