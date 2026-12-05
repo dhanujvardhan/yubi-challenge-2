@@ -1,83 +1,53 @@
-# Submission Report — VIT X Yubi Engineering Campus Challenge (Problem 2)
+**Submission Header:** Problem 2 – Illiquid Asset Valuation & Uncertainty Calibration  
+**Candidate Name:** Dhanuj Vardhan Goyal  
+**Institution & Roll Identifier:** Vellore Institute of Technology (VIT) | 23BAI10141  
+**GitHub Repository Link:** https://github.com/Dhanujvardhan/yubi-challenge-2  
+**Target Commit Hash:** [FINAL_COMMIT_SHA]
 
-**Challenge**: Illiquid Asset Valuation & Uncertainty Calibration  
-**Repository**: `yubi-challenge-2/`
+## 1. Problem Definition
+Illiquid fixed-income instruments (unlisted debentures, structured debt, thinly traded corporate bonds) lack continuous order-book price discovery. Mark-to-market engines must infer Clean Price, Yield-to-Maturity (YTM), and Credit Spread from sparse, stale, and missing microstructure signals while issuing mathematically calibrated uncertainty intervals reflecting liquidity scarcity, credit quality, and duration sensitivity.
 
----
+## 2. Solution Approach with usecase
+Credit analysts and automated risk desks submit bond term sheets and stale market snapshots via CLI or batch CSV/Parquet:
+1. Compute deterministic day-count year fractions (`ACT/365`, `30/360`), accrued interest, and risk-free priors.
+2. Lookup hierarchical comparable liquid spread curves and apply exponential staleness decay (`15d`, `30d`, `90d`).
+3. Predict residual credit spread over comparable curves, estimate asymmetric uncertainty bounds, and project through DCF math into Clean/Dirty Price, YTM, Duration, and DV01.
+4. Enforce runtime financial invariants and output glass-box attribution (`attr_staleness_share_pct`).
 
-## 1. Executive Summary
+**Key Trade-Off**: Modeling in credit-spread space rather than raw Clean Price guarantees accounting identities and duration-proportional price intervals at the cost of a millisecond vectorized DCF projection pass.
 
-We deliver a deterministic, glass-box fixed-income inference engine for illiquid corporate bonds, structured debt, and unlisted debentures. Instead of predicting unconstrained clean prices directly (which violates no-arbitrage bounds and causes quantile crossing), our architecture pairs exact DCF mathematics with conformalized heteroscedastic credit-spread modeling:
+## 3. User Interface Design wherever applicable
+The engine exposes a deterministic CLI (`python -m src.main`) supporting end-to-end training/benchmarking (`--n-samples`, `--save-model`) and production batch scoring (`--load-model`, `--predict-csv`). Outputs include machine-readable `evaluation_report.json`, executive `evaluation_summary.md`, `scored_predictions.csv` with per-bond attribution, and a 3-panel `calibration_diagnostics.png` figure.
 
-1. **Exact Fixed-Income DCF Mathematics** ([src/pricing_math.py](src/pricing_math.py)) — Calendar-aware `ACT/365` and `30/360` day-count conventions, backward coupon schedules, accrued interest, safeguarded YTM solver, Macaulay & Modified Duration, DV01, Convexity, and vectorized batch valuation.
-2. **Leakage-Free Comparable Priors** ([src/features.py](src/features.py)) — Hierarchical comparable liquid spread curves fitted strictly on training comparables, exponential liquidity decay (`15d`, `30d`, `90d`), market-adjusted stale-quote blending, and missingness indicators.
-3. **Hybrid ML + Joint Mondrian & Regime-Adaptive Conformal Calibration** ([src/model.py](src/model.py)):
-   - **Point Valuation**: Gradient-boosted residual credit spread (`CatBoostRegressor` / `HistGradientBoostingRegressor`) over comparable curves, projected deterministically via DCF bond math.
-   - **Monotonic Uncertainty Scale**: Asymmetric downside/upside semi-deviation models monotonically constrained with respect to `days_since_last_trade`, `rating_notch`, and `liquidity_decay`.
-   - **Joint Mondrian + Regime-Adaptive Conformal Calibration**: Calibrates finite-sample nonconformity multipliers jointly across `(liquidity_tier, instrument_type)` plus a held-out `Credit_Stress_Illiquidity` regime multiplier, preserving exact price-yield duality and zero interval crossing.
-   - **Glass-Box Attribution**: Decomposes every prediction into risk-free yield, comparable liquid curve spread, ML idiosyncratic delta, and percentage of 95% interval width attributable to liquidity staleness.
-4. **Runtime Invariant Guardrails** ([src/invariants.py](src/invariants.py)) — Enforces zero `NaN`/`Inf`, strict clean/dirty price positivity (with bisection floor safeguard), `Dirty = Clean + Accrued`, undiscounted cash-flow bounds, nested 95%/90% intervals, non-negative sensitivities, and counterfactual monotonicity.
+## 4. System Architecture & Technical Approach
+- **Pricing Kernel (`pricing_math.py`)**: Vectorized NumPy DCF arrays with safeguarded Newton-Raphson YTM inversion and analytical Macaulay/Modified Duration and DV01.
+- **Feature Pipeline (`features.py`)**: Leakage-free comparable curve table (`(rating, sector, tenor) -> (rating, tenor) -> (rating) -> global`), missingness flags, and stale-spread market blending.
+- **Hybrid ML + Conformal Engine (`model.py`)**:
+  - Point estimator: `CatBoostRegressor` (with `HistGradientBoostingRegressor` fallback) predicting residual spread $\Delta \hat{s} = s - s_{\text{comp}}$.
+  - Heteroscedastic uncertainty: Two `HistGradientBoostingRegressor(loss="squared_error")` semi-deviation models predicting $E[\max(\pm r, 0) \mid x]$ over out-of-fold residuals, strictly constrained monotonically (`monotonic_cst`) in `days_since_last_trade` ($+1$), `rating_notch` ($+1$), and `liquidity_decay` ($-1$).
+  - Calibration: Joint Mondrian `(liquidity_tier, instrument_type)` split conformal calibration plus a `Credit_Stress_Illiquidity` regime multiplier, preserving exact price–yield duality ($s \mapsto P_{\text{clean}}$ monotonicity) and zero interval crossing.
 
----
+## 5. Invariants, Concurrency & Edge Conditions
+`invariants.py` enforces 9 runtime checks on every batch: zero `NaN`/`Inf`, strict price positivity (enforced via vectorized bisection floor `>= 0.01`), `Dirty == Clean + Accrued`, undiscounted cash-flow upper bounds ($y \ge 0$), nested intervals ($95\% \supseteq 90\% \ni \text{point}$), non-negative sensitivities, and counterfactual monotonicity under staleness/downgrade shocks. `tests/` verifies 100% missing microstructure inputs, extreme `16%` rate + `B`-rating shocks, zero-coupon edge cases, and deterministic bit-identical reload parity.
 
-## 2. Baseline & Ablation Benchmark (`seed=42`, `n_test = 1,200`)
+## 6. Empirical Benchmarks & Performance Metrics
+Evaluated on Python `3.11.15`, `CatBoost 1.2.10`, `scikit-learn 1.9.1`, `n=6,000` synthetic multi-regime universe (`60/20/20` split; Nelson-Siegel sovereign curves, `ACT/365` & `30/360`):
 
-| Model / Baseline | Clean Price MAE | Spread MAE (bps) | PICP 90% | PICP 95% | Interval Crossing Rate |
+| Model / Baseline (OOS Test, `n=1,200`) | Clean Price MAE | Spread MAE (bps) | PICP 90% | PICP 95% | Crossing |
 |---|---:|---:|---:|---:|---:|
-| Stale Last-Trade Carry-Forward | 2.2561 | 52.623 | — | — | — |
-| Matrix Pricing (Comparable Curve Only) | 5.6676 | 133.846 | — | — | — |
-| Uncalibrated Quantile GBDT | 1.1367 | 28.363 | 0.8542 | 0.9067 | 37.67% (`0.3767`) |
-| **Hybrid DCF + Mondrian Conformal (Ours)** | **1.1600** | **28.718** | **0.9450** | **0.9750** | **0.00% (`0.0`)** |
+| Stale Carry-Forward | 2.2561 | 52.62 | — | — | — |
+| Matrix Curve Only | 5.6676 | 133.85 | — | — | — |
+| Uncalibrated Quantile GBDT | 1.1367 | 28.36 | 0.8542 | 0.9067 | 37.67% |
+| **Hybrid DCF + Conformal (Ours)** | **1.1600** | **28.72** | **0.9450** | **0.9750** | **0.00%** |
 
-**Key Takeaway**: Our engine cuts Clean Price MAE by **79.5%** vs. pure matrix pricing (`5.6676 -> 1.1600`) and **48.6%** vs. stale carry-forward (`2.2561 -> 1.1600`), while eliminating the **37.67%** quantile crossing and under-coverage (`85.42%` / `90.67%`) of raw uncalibrated quantile ML.
+- **Subgroups**: Unlisted Debenture PICP `94.52% / 98.27%`; Deeply-Illiquid `95.29% / 98.59%`; Temporal Out-of-Time MAE `1.0484` (`92.33% / 96.25%`); Credit Stress Regime `87.92% / 93.50%`.
+- **Throughput (`n=25,000`)**: `22,824.6 bonds/sec` (`1.095s` total); 1k-bond latency `p50=51.87 ms`, `p95=62.87 ms`, `p99=63.61 ms`.
 
----
+## 7. Trade-Off Analysis & Scalability Limits
+Using in-memory `pandas`/`NumPy` vectorized DCF favors sub-65ms 1k-bond latency over streaming memory footprint. At $10\times$ scale (`250k+` bonds/batch), Python-looped `compute_accrued_interest` and `pd.DataFrame` overhead become the primary bottleneck. Remediation: vectorize calendar day-count arithmetic in Cython/Numba or Polars/PyArrow batches and shard scoring across stateless worker processes.
 
-## 3. Subgroup & Out-of-Time Calibration Results
-
-### Subgroup Coverage (OOS Test, `n = 1,200`, `R² = 0.98127`)
-| Subgroup | Count | PICP 90% | PICP 95% | MPIW 90% (Price) | Clean Price MAE |
-|---|---:|---:|---:|---:|---:|
-| Liquid (`<= 14d`) | 337 | 0.9139 | 0.9496 | 2.3132 | 0.6499 |
-| Semi-Liquid (`15–60d`) | 151 | 0.9669 | 0.9868 | 5.9831 | 0.7416 |
-| Illiquid (`61–150d`) | 287 | 0.9582 | 0.9826 | 8.1939 | 1.0346 |
-| Deeply-Illiquid (`> 150d`) | 425 | 0.9529 | 0.9859 | 12.0131 | 1.7978 |
-| Corporate Bond | 568 | 0.9208 | 0.9577 | 2.9979 | 0.7941 |
-| Structured Debt | 285 | 0.9930 | 1.0000 | 11.3167 | 0.9469 |
-| Unlisted Debenture | 347 | 0.9452 | 0.9827 | 12.1388 | 1.9338 |
-
-### Temporal Walk-Forward & Out-of-Regime Stress Validation
-- **Temporal Out-of-Time Split** (chronological by `settlement_date`, `n_test = 1,200`):
-  - Clean Price MAE = **`1.0484`** | **R² = `0.9862`** | **90% PICP = `0.9233`** | **95% PICP = `0.9625`**
-- **Credit Stress Regime** (`Credit_Stress_Illiquidity`, `n = 1,200`):
-  - Clean Price MAE = **`1.4943`** | **R² = `0.97611`** | **90% PICP = `0.8792`** | **95% PICP = `0.9350`** (automatic widening of 95% spread width to `545.92 bps` vs `428.44 bps` in mixed OOS).
-
-### Uncertainty Coherency & Runtime Audit
-- **Spread Width (95%) vs. `log1p(days_since_last_trade)` correlation**: `+0.4043` (`+0.5140` in OOT)
-- **Spread Width (95%) vs. `rating_notch` correlation**: `+0.2204` (`+0.3040` in OOT)
-- **Clean Price Width (95%) vs. `modified_duration` correlation**: `+0.1712`
-- **Counterfactual Monotonicity Audit**: Passed for both `staleness` and `rating_notch` perturbations.
-- **Runtime Invariants**: Passed all `9` mathematical & financial checks across `1,200` rows (`0` violations).
-- **Diagnostics Plot**: See [`artifacts/calibration_diagnostics.png`](artifacts/calibration_diagnostics.png).
-
----
-
-## 4. High-Throughput Inference Benchmark
-- **Batch Size**: `25,000` fixed-income instruments (including vectorized DCF pricing, glass-box attribution, conformal interval projection, and invariant checks)
-- **Total Runtime**: `1.0889 seconds`
-- **Throughput**: `22,958.6 instruments/sec` (`43.56 ms` per `1,000` instruments)
-
----
-
-## 5. Verification Commands
-
-```bash
-# Run 16 unit, invariant, adversarial, and calibration tests
-.venv/Scripts/python.exe -m pytest -v tests/
-
-# Run full pipeline, ablation baselines, OOT split, diagnostics plot, and 25k benchmark
-.venv/Scripts/python.exe -m src.main --n-samples 6000 --seed 42 --output-dir artifacts --benchmark-n 25000 --save-model
-
-# Score an external CSV/Parquet dataset using a saved model
-.venv/Scripts/python.exe -m src.main --load-model artifacts/valuation_engine.pkl --predict-csv path/to/bonds.csv --output-dir artifacts
-```
+## 8. AI Assistance Audit Log (Mandatory)
+- **Tools Utilized**: Antigravity AI coding assistant (Gemini).
+- **Detected Flaws & Technical Fixes**:
+  1. *Quantile Monotonicity Violation*: AI initially configured `HistGradientBoostingRegressor(loss="quantile", monotonic_cst=...)` for uncertainty scaling. Counterfactual testing caught a non-monotonic drop (`64.78 -> 59.99` bps) when `rating_notch` worsened from `4` to `13`, because scikit-learn replaces Newton leaf bounds with empirical leaf quantiles post-split. Fixed by switching to `loss="squared_error"` semi-deviation estimation.
+  2. *Stale Accrued Interest Under Stress Mutation*: AI initially trusted pre-existing `accrued_interest` columns in `features.py`, producing negative clean prices when adversarial zero-coupon tests mutated `frequency=0`. Fixed by recomputing accrued interest deterministically from contractual dates and adding a vectorized bisection positivity safeguard in `model.py`.

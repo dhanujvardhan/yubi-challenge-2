@@ -1,7 +1,7 @@
 {
   "backend": "catboost",
   "seed": 42,
-  "fit_seconds": 7.123,
+  "fit_seconds": 6.907,
   "split_sizes": {
     "train": 3600,
     "cal": 1200,
@@ -292,9 +292,12 @@
   },
   "throughput_benchmark": {
     "benchmark_n": 25000,
-    "elapsed_seconds": 1.0138,
-    "throughput_instruments_per_sec": 24658.8,
-    "latency_ms_per_1000": 40.55
+    "elapsed_seconds": 1.0953,
+    "throughput_instruments_per_sec": 22824.6,
+    "latency_ms_per_1000": 43.81,
+    "batch_1k_p50_ms": 51.87,
+    "batch_1k_p95_ms": 62.87,
+    "batch_1k_p99_ms": 63.61
   },
   "diagnostic_plot": "artifacts\\calibration_diagnostics.png"
 }

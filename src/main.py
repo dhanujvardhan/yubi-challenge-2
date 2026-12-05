@@ -141,7 +141,7 @@ def run_benchmark(
     template_df: pd.DataFrame,
     benchmark_n: int = 10000,
 ) -> dict[str, float]:
-    """Measure deterministic batch inference throughput."""
+    """Measure deterministic batch inference throughput and 1k-bond latency percentiles."""
     repeats = int(np.ceil(benchmark_n / len(template_df)))
     bench_df = pd.concat([template_df] * repeats, ignore_index=True).iloc[:benchmark_n].copy()
 
@@ -152,11 +152,24 @@ def run_benchmark(
     preds = engine.predict(bench_df, exact_calendar=False, verify_invariants=True)
     elapsed_s = time.perf_counter() - t0
 
+    # Measure micro-batch (1,000-instrument) latency percentiles
+    chunk_size = min(1000, len(bench_df))
+    latencies_ms: list[float] = []
+    for start in range(0, min(len(bench_df), 25 * chunk_size), chunk_size):
+        chunk = bench_df.iloc[start : start + chunk_size]
+        tc0 = time.perf_counter()
+        _ = engine.predict(chunk, exact_calendar=False, verify_invariants=True)
+        latencies_ms.append((time.perf_counter() - tc0) * 1000.0)
+    lat_arr = np.asarray(latencies_ms, dtype=np.float64)
+
     return {
         "benchmark_n": int(len(preds)),
         "elapsed_seconds": round(elapsed_s, 4),
         "throughput_instruments_per_sec": round(len(preds) / max(elapsed_s, 1e-9), 1),
         "latency_ms_per_1000": round((elapsed_s / max(len(preds), 1)) * 1000.0 * 1000.0, 2),
+        "batch_1k_p50_ms": round(float(np.percentile(lat_arr, 50)), 2),
+        "batch_1k_p95_ms": round(float(np.percentile(lat_arr, 95)), 2),
+        "batch_1k_p99_ms": round(float(np.percentile(lat_arr, 99)), 2),
     }
 
 

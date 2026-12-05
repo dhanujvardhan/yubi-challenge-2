@@ -2,33 +2,86 @@
 
 **VIT X Yubi Engineering Campus Challenge — Problem 2**
 
-A deterministic, high-throughput fixed-income inference engine for valuing non-actively traded (illiquid) corporate bonds, structured debt, and unlisted debentures, complete with calibrated 90% and 95% confidence bounds and runtime mathematical/financial invariant verification.
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
+[![Tests](https://img.shields.io/badge/Tests-16%2F16%20Passing-brightgreen.svg)](tests/)
+[![Conformal Coverage](https://img.shields.io/badge/PICP%20(90%25%20%7C%2095%25)-94.5%25%20%7C%2097.5%25-teal.svg)](artifacts/evaluation_report.json)
+[![Throughput](https://img.shields.io/badge/Throughput-22%2C824%20bonds%2Fsec-orange.svg)](artifacts/evaluation_report.json)
+
+A deterministic, high-throughput inference engine for valuing **non-actively traded (illiquid) fixed-income instruments** (corporate bonds, structured debt, unlisted debentures), outputting DCF-consistent Clean Price, YTM, Credit Spread, risk sensitivities, and calibrated 90%/95% confidence intervals.
 
 ---
 
-## Core Architecture
+## One-Command Execution Routine
 
-1. **Deterministic Bond Mathematics ([`src/pricing_math.py`](src/pricing_math.py))**
-   - Exact calendar-aware day-count conventions: `ACT/365` and `30/360` (US Bond Basis).
-   - Backward-stepped coupon schedule generation, accrued interest, DCF Dirty & Clean Price, safeguarded Newton-Raphson YTM solver, Macaulay Duration, Modified Duration, DV01, and Convexity.
-   - Vectorized batch pricing (`price_bonds_vectorized`) capable of valuing tens of thousands of instruments per second.
+Builds/initializes and runs end-to-end training, conformal calibration, ablation benchmarking, invariant verification, and report generation in **~10–35 seconds** (well within the 3-minute cutoff):
 
-2. **Market Data Simulator ([`src/data_generator.py`](src/data_generator.py))**
-   - Generates multi-regime fixed-income universes (`Normal`, `Tightening_Rate_Shock`, `Credit_Stress_Illiquidity`) with Nelson-Siegel sovereign yield curves.
-   - Models Corporate Bonds, Structured Debt, and Unlisted Debentures across 15 credit rating notches (`AAA` to `B`), 8 sectors, and multiple seniorities.
-   - Simulates realistic stale-trade drift and structured missingness in last-traded spreads, bid-ask spreads, and dealer quote dispersion.
+```bash
+# Option 1: Docker (strictly pinned, fully isolated)
+docker build -t yubi-illiquid-valuation:latest . && docker run --rm -v "$(pwd)/artifacts:/app/artifacts" yubi-illiquid-valuation:latest
 
-3. **Leakage-Free Feature Pipeline ([`src/features.py`](src/features.py))**
-   - Hierarchical comparable liquid spread curves (`(rating, sector, tenor)` -> `(rating, tenor)` -> `(rating)` -> global median) fitted strictly on training liquid comparables.
-   - Exponential liquidity decay (`15d`, `30d`, `90d`), market-adjusted stale trade blending, missingness indicator flags, and analytical bond-math priors.
+# Option 2: Makefile (local Python 3.11 environment)
+make run
+```
 
-4. **Hybrid ML + Split Conformal Prediction ([`src/model.py`](src/model.py))**
-   - **Point Valuation**: Gradient-boosted residual credit spread model (`CatBoostRegressor` / `HistGradientBoostingRegressor`) over comparable liquid curves, mapped deterministically through DCF bond math into Clean Price, Dirty Price, YTM, and risk sensitivities.
-   - **Monotonic Heteroscedastic Uncertainty**: Out-of-fold asymmetric downside/upside spread scale regressors constrained monotonically with respect to liquidity staleness and credit rating notch.
-   - **Mondrian Liquidity-Stratified Conformal Calibration**: Finite-sample conformal multipliers calibrated per liquidity tier (`Liquid`, `Semi-Liquid`, `Illiquid`, `Deeply-Illiquid`) for 90% and 95% confidence bounds, preserving interval nesting and exact price-yield duality.
+---
 
-5. **Runtime Financial Invariants ([`src/invariants.py`](src/invariants.py))**
-   - Enforces zero `NaN`/`Inf`, strict price positivity, `Dirty = Clean + Accrued`, no-arbitrage undiscounted cash flow upper bounds, nested `95% >= 90% >= point` intervals, non-negative sensitivities, and counterfactual monotonicity.
+## Why Hybrid DCF + Conformal Prediction?
+
+Pure ML models predicting Clean Price directly violate accounting identities (`Dirty != Clean + Accrued`), exceed undiscounted cash-flow bounds, and suffer from **quantile crossing** (`37.67%` crossing rate in our uncalibrated quantile baseline).
+
+Our engine models **credit spread residuals** and projects every estimate and bound through **exact Discounted Cash Flow (DCF) mathematics**:
+
+1. **Residual Spread Modeling**: Predicts `delta_spread` over hierarchical comparable liquid spread curves using `CatBoostRegressor` / `HistGradientBoostingRegressor`.
+2. **Monotonic Heteroscedastic Uncertainty**: Estimates asymmetric downside/upside semi-deviations with strict monotonic constraints (`days_since_last_trade` $\uparrow$, `rating_notch` $\uparrow$, `liquidity_decay` $\downarrow$).
+3. **Joint Mondrian & Regime-Adaptive Conformal Calibration**: Calibrates finite-sample nonconformity multipliers across `(liquidity_tier, instrument_type)` strata plus a `Credit_Stress_Illiquidity` regime multiplier—preserving exact price–yield duality and **0.00% interval crossing**.
+4. **Glass-Box Attribution**: Decomposes every quote into risk-free yield, comparable curve spread, ML idiosyncratic adjustment, and % of 95% uncertainty driven by liquidity staleness.
+
+---
+
+## Architecture Pipeline
+
+```mermaid
+flowchart LR
+    A["Raw Bond & Market Data<br/>(Missingness + Stale Quotes)"] --> B["Feature Pipeline<br/>(Comparable Curves + Liquidity Decay)"]
+    B --> C["Point Spread Model<br/>(CatBoost / HistGB)"]
+    B --> D["Monotonic Scale Models<br/>(Downside / Upside Semi-Dev)"]
+    C --> E["Mondrian Conformal Calibrator<br/>(Liquidity x Instrument + Stress)"]
+    D --> E
+    E --> F["Deterministic DCF Projection<br/>(Clean/Dirty, YTM, Duration, DV01)"]
+    F --> G["Runtime Invariant Guardrails<br/>(9 Non-Negotiable Checks)"]
+```
+
+---
+
+## Verified Benchmark Results (`seed=42`, `n_test = 1,200`)
+
+### Baseline & Ablation Comparison
+
+| Model / Baseline | Clean Price MAE | Spread MAE (bps) | PICP 90% | PICP 95% | Interval Crossing Rate |
+|---|---:|---:|---:|---:|---:|
+| Stale Last-Trade Carry-Forward | 2.2561 | 52.623 | — | — | — |
+| Matrix Pricing (Liquid Curve Only) | 5.6676 | 133.846 | — | — | — |
+| Uncalibrated Quantile GBDT | 1.1367 | 28.363 | 0.8542 | 0.9067 | 37.67% |
+| **Hybrid DCF + Mondrian Conformal (Ours)** | **1.1600** | **28.718** | **0.9450** | **0.9750** | **0.00%** |
+
+- **79.5% lower Clean Price MAE** than comparable-curve matrix pricing (`5.6676 -> 1.1600`, $R^2 = 0.98127$).
+- **48.6% lower Clean Price MAE** than stale last-trade carry-forward (`2.2561 -> 1.1600`).
+- **Temporal Out-of-Time Walk-Forward**: Clean Price MAE `1.0484`, $R^2 = 0.9862$, `PICP_90 = 0.9233`, `PICP_95 = 0.9625`.
+- **High-Throughput Inference (`n = 25,000`)**: `22,824.6 bonds/sec` | 1k-bond latency: `p50 = 51.87 ms`, `p95 = 62.87 ms`, `p99 = 63.61 ms`.
+
+### Subgroup Calibration & Diagnostics
+
+| Subgroup | Count | PICP 90% | PICP 95% | MPIW 90% (Price) | Clean Price MAE |
+|---|---:|---:|---:|---:|---:|
+| Liquid (`<= 14d`) | 337 | 0.9139 | 0.9496 | 2.3132 | 0.6499 |
+| Semi-Liquid (`15–60d`) | 151 | 0.9669 | 0.9868 | 5.9831 | 0.7416 |
+| Illiquid (`61–150d`) | 287 | 0.9582 | 0.9826 | 8.1939 | 1.0346 |
+| Deeply-Illiquid (`> 150d`) | 425 | 0.9529 | 0.9859 | 12.0131 | 1.7978 |
+| Corporate Bond | 568 | 0.9208 | 0.9577 | 2.9979 | 0.7941 |
+| Structured Debt | 285 | 0.9930 | 1.0000 | 11.3167 | 0.9469 |
+| Unlisted Debenture | 347 | 0.9452 | 0.9827 | 12.1388 | 1.9338 |
+
+![Calibration Diagnostics](artifacts/calibration_diagnostics.png)
 
 ---
 
@@ -40,52 +93,38 @@ yubi-challenge-2/
 ├── SUBMISSION.md
 ├── Dockerfile
 ├── Makefile
-├── requirements.txt
+├── requirements.txt          # Strictly pinned (==) dependency lockfile
 ├── src/
 │   ├── __init__.py
-│   ├── data_generator.py
-│   ├── pricing_math.py
-│   ├── features.py
-│   ├── model.py
-│   ├── invariants.py
-│   └── main.py
+│   ├── data_generator.py     # Multi-regime synthetic bond universe + missingness
+│   ├── pricing_math.py       # Deterministic DCF, YTM, Duration, DV01, ACT/365 & 30/360
+│   ├── features.py           # Comparable liquid curves & liquidity decay features
+│   ├── model.py              # Hybrid ML + Monotonic Uncertainty + Mondrian Conformal
+│   ├── invariants.py         # Runtime mathematical & financial invariant checks
+│   └── main.py               # End-to-end CLI pipeline, ablations, & batch scoring
 └── tests/
     ├── __init__.py
-    ├── test_pricing_math.py
-    ├── test_invariants.py
-    └── test_calibration.py
+    ├── test_pricing_math.py  # DCF, day-count, YTM round-trip, duration monotonicity
+    ├── test_invariants.py    # Non-negotiable invariants & adversarial stress tests
+    └── test_calibration.py   # Global, illiquid, unlisted, & stress PICP verification
 ```
 
 ---
 
-## Quickstart
+## Setup, Testing & Batch Scoring
 
-### 1. Local Setup & Verification
 ```bash
-uv venv --python 3.11 .venv
-uv pip install --python .venv/Scripts/python.exe -r requirements.txt
-.venv/Scripts/python.exe -m pytest -v tests/
-```
+# 1. Create Python 3.11 environment and install strictly pinned dependencies
+make venv && make install
 
-### 2. End-to-End Pipeline & Benchmark
-```bash
-.venv/Scripts/python.exe -m src.main --n-samples 6000 --seed 42 --output-dir artifacts --save-model
-```
+# 2. Run automated unit, invariant, adversarial, and calibration tests (16/16)
+make test
 
-Outputs generated under `artifacts/`:
-- `evaluation_report.json` — full point accuracy, ablation baselines, temporal OOT & stress-regime metrics, PICP/MPIW calibration, invariant checks, and throughput benchmark
-- `evaluation_summary.md` — formatted executive evaluation report
-- `calibration_diagnostics.png` — 3-panel subgroup PICP, liquidity/rating uncertainty scaling, and clean price parity figure
-- `sample_predictions.csv` — instrument-level point valuations, 90%/95% intervals, sensitivities, and glass-box attribution
-- `valuation_engine.pkl` — serialized deterministic inference engine (when `--save-model` is passed)
+# 3. Run full pipeline + 25k-bond benchmark
+make run
 
-### 3. Batch Scoring Mode
-```bash
+# 4. Score an external CSV/Parquet file using a saved model
 .venv/Scripts/python.exe -m src.main --load-model artifacts/valuation_engine.pkl --predict-csv path/to/bonds.csv --output-dir artifacts
 ```
 
-### 4. Docker
-```bash
-docker build -t yubi-illiquid-valuation:latest .
-docker run --rm -v "$(pwd)/artifacts:/app/artifacts" yubi-illiquid-valuation:latest
-```
+See [SUBMISSION.md](SUBMISSION.md) for the formal technical write-up conforming to the challenge specification.

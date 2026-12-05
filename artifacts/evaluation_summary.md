@@ -32,4 +32,4 @@
 
 ## Throughput Benchmark
 
-- Evaluated **25000** instruments in **1.0138s** (**24658.8 instruments/sec**, **40.55 ms / 1k bonds**).
+- Evaluated **25000** instruments in **1.0953s** (**22824.6 instruments/sec**, **43.81 ms / 1k bonds**).
