@@ -10,26 +10,26 @@
 |---|---:|---:|---:|---:|---:|
 | Stale Last-Trade Carry-Forward | 2.2561 | 52.623 | — | — | — |
 | Matrix Pricing (Liquid Curve Only) | 5.6676 | 133.846 | — | — | — |
-| Uncalibrated Quantile GBDT | 1.1367 | 28.363 | 0.8542 | 0.9067 | 0.3767 |
-| **Hybrid DCF + Mondrian Conformal (Ours)** | **1.16** | **28.718** | **0.945** | **0.975** | **0.0** |
+| Uncalibrated Quantile GBDT | 1.1514 | 28.984 | 0.8333 | 0.8975 | 0.3742 |
+| **Hybrid DCF + Mondrian Conformal (Ours)** | **1.16** | **28.718** | **0.9417** | **0.9767** | **0.0** |
 
 ## Subgroup Calibration (OOS Test)
 
 | Subgroup | Count | PICP 90% | PICP 95% | MPIW 90% (Price) | Clean Price MAE |
 |---|---:|---:|---:|---:|---:|
-| Deeply-Illiquid | 425 | 0.9529 | 0.9859 | 12.0131 | 1.7978 |
-| Illiquid | 287 | 0.9582 | 0.9826 | 8.1939 | 1.0346 |
-| Liquid | 337 | 0.9139 | 0.9496 | 2.3132 | 0.6499 |
-| Semi-Liquid | 151 | 0.9669 | 0.9868 | 5.9831 | 0.7416 |
-| Corporate Bond | 568 | 0.9208 | 0.9577 | 2.9979 | 0.7941 |
-| Structured Debt | 285 | 0.993 | 1.0 | 11.3167 | 0.9469 |
-| Unlisted Debenture | 347 | 0.9452 | 0.9827 | 12.1388 | 1.9338 |
+| Deeply-Illiquid | 425 | 0.9506 | 0.9882 | 11.0865 | 1.7978 |
+| Illiquid | 287 | 0.9547 | 0.9826 | 6.8291 | 1.0346 |
+| Liquid | 337 | 0.9139 | 0.9496 | 2.0879 | 0.6499 |
+| Semi-Liquid | 151 | 0.9536 | 0.9934 | 5.0364 | 0.7416 |
+| Corporate Bond | 568 | 0.9208 | 0.9613 | 2.9533 | 0.7941 |
+| Structured Debt | 285 | 0.9789 | 1.0 | 7.7908 | 0.9469 |
+| Unlisted Debenture | 347 | 0.9452 | 0.9827 | 12.2134 | 1.9338 |
 
 ## Temporal Out-of-Time & Credit Stress Validation
 
-- **Out-of-Time Walk-Forward**: Clean Price MAE = **1.0484**, 90% PICP = **0.9233**, 95% PICP = **0.9625**
-- **Credit Stress Regime**: Clean Price MAE = **1.4943**, 90% PICP = **0.8792**, 95% PICP = **0.935**
+- **Out-of-Time Walk-Forward**: Clean Price MAE = **1.0484**, 90% PICP = **0.9217**, 95% PICP = **0.9592**
+- **Credit Stress Regime**: Clean Price MAE = **1.4943**, 90% PICP = **0.865**, 95% PICP = **0.9417**
 
 ## Throughput Benchmark
 
-- Evaluated **25000** instruments in **1.0953s** (**22824.6 instruments/sec**, **43.81 ms / 1k bonds**).
+- Evaluated **10000** instruments in **0.3557s** (**28116.4 instruments/sec**, **35.57 ms / 1k bonds**).

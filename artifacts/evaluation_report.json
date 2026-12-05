@@ -1,7 +1,7 @@
 {
   "backend": "catboost",
   "seed": 42,
-  "fit_seconds": 6.907,
+  "fit_seconds": 6.861,
   "split_sizes": {
     "train": 3600,
     "cal": 1200,
@@ -28,19 +28,19 @@
       "spread_mae_bps": 133.846
     },
     "uncalibrated_quantile_gbdt": {
-      "clean_price_mae": 1.1367,
-      "spread_mae_bps": 28.363,
-      "picp_90": 0.8542,
-      "picp_95": 0.9067,
-      "mpiw_90_price": 6.6992,
-      "interval_crossing_rate": 0.3767
+      "clean_price_mae": 1.1514,
+      "spread_mae_bps": 28.984,
+      "picp_90": 0.8333,
+      "picp_95": 0.8975,
+      "mpiw_90_price": 7.5264,
+      "interval_crossing_rate": 0.3742
     },
     "hybrid_dcf_conformal_ours": {
       "clean_price_mae": 1.16,
       "spread_mae_bps": 28.718,
-      "picp_90": 0.945,
-      "picp_95": 0.975,
-      "mpiw_90_price": 7.6169,
+      "picp_90": 0.9417,
+      "picp_95": 0.9767,
+      "mpiw_90_price": 6.7799,
       "interval_crossing_rate": 0.0
     }
   },
@@ -56,49 +56,49 @@
       "ytm_mae_bps": 28.719
     },
     "calibration": {
-      "picp_90": 0.945,
-      "picp_95": 0.975,
-      "mpiw_90_price": 7.6169,
-      "mpiw_95_price": 17.079,
-      "mpiw_90_spread_bps": 187.536,
-      "mpiw_95_spread_bps": 428.444
+      "picp_90": 0.9417,
+      "picp_95": 0.9767,
+      "mpiw_90_price": 6.7799,
+      "mpiw_95_price": 17.2058,
+      "mpiw_90_spread_bps": 166.906,
+      "mpiw_95_spread_bps": 430.159
     },
     "uncertainty_correlations": {
-      "corr_spread_width95_vs_log_staleness": 0.4043,
-      "corr_spread_width95_vs_rating_notch": 0.2204,
-      "corr_price_width95_vs_mod_duration": 0.1712
+      "corr_spread_width95_vs_log_staleness": 0.4124,
+      "corr_spread_width95_vs_rating_notch": 0.2166,
+      "corr_price_width95_vs_mod_duration": 0.1765
     },
     "by_liquidity_tier": {
       "Deeply-Illiquid": {
         "count": 425,
-        "picp_90": 0.9529,
-        "picp_95": 0.9859,
-        "mpiw_90_price": 12.0131,
-        "mpiw_95_price": 24.5012,
+        "picp_90": 0.9506,
+        "picp_95": 0.9882,
+        "mpiw_90_price": 11.0865,
+        "mpiw_95_price": 24.6428,
         "clean_price_mae": 1.7978
       },
       "Illiquid": {
         "count": 287,
-        "picp_90": 0.9582,
+        "picp_90": 0.9547,
         "picp_95": 0.9826,
-        "mpiw_90_price": 8.1939,
-        "mpiw_95_price": 21.2161,
+        "mpiw_90_price": 6.8291,
+        "mpiw_95_price": 21.3705,
         "clean_price_mae": 1.0346
       },
       "Liquid": {
         "count": 337,
         "picp_90": 0.9139,
         "picp_95": 0.9496,
-        "mpiw_90_price": 2.3132,
-        "mpiw_95_price": 5.1537,
+        "mpiw_90_price": 2.0879,
+        "mpiw_95_price": 5.2321,
         "clean_price_mae": 0.6499
       },
       "Semi-Liquid": {
         "count": 151,
-        "picp_90": 0.9669,
-        "picp_95": 0.9868,
-        "mpiw_90_price": 5.9831,
-        "mpiw_95_price": 14.9406,
+        "picp_90": 0.9536,
+        "picp_95": 0.9934,
+        "mpiw_90_price": 5.0364,
+        "mpiw_95_price": 15.0811,
         "clean_price_mae": 0.7416
       }
     },
@@ -106,22 +106,22 @@
       "Corporate Bond": {
         "count": 568,
         "picp_90": 0.9208,
-        "picp_95": 0.9577,
-        "mpiw_90_price": 2.9979,
+        "picp_95": 0.9613,
+        "mpiw_90_price": 2.9533,
         "clean_price_mae": 0.7941
       },
       "Structured Debt": {
         "count": 285,
-        "picp_90": 0.993,
+        "picp_90": 0.9789,
         "picp_95": 1.0,
-        "mpiw_90_price": 11.3167,
+        "mpiw_90_price": 7.7908,
         "clean_price_mae": 0.9469
       },
       "Unlisted Debenture": {
         "count": 347,
         "picp_90": 0.9452,
         "picp_95": 0.9827,
-        "mpiw_90_price": 12.1388,
+        "mpiw_90_price": 12.2134,
         "clean_price_mae": 1.9338
       }
     }
@@ -138,72 +138,72 @@
       "ytm_mae_bps": 25.465
     },
     "calibration": {
-      "picp_90": 0.9233,
-      "picp_95": 0.9625,
-      "mpiw_90_price": 6.1825,
-      "mpiw_95_price": 7.8085,
-      "mpiw_90_spread_bps": 153.271,
-      "mpiw_95_spread_bps": 190.507
+      "picp_90": 0.9217,
+      "picp_95": 0.9592,
+      "mpiw_90_price": 5.6958,
+      "mpiw_95_price": 7.861,
+      "mpiw_90_spread_bps": 140.436,
+      "mpiw_95_spread_bps": 191.405
     },
     "uncertainty_correlations": {
-      "corr_spread_width95_vs_log_staleness": 0.514,
-      "corr_spread_width95_vs_rating_notch": 0.304,
-      "corr_price_width95_vs_mod_duration": 0.1514
+      "corr_spread_width95_vs_log_staleness": 0.5114,
+      "corr_spread_width95_vs_rating_notch": 0.3002,
+      "corr_price_width95_vs_mod_duration": 0.1519
     },
     "by_liquidity_tier": {
       "Deeply-Illiquid": {
         "count": 383,
-        "picp_90": 0.9452,
-        "picp_95": 0.9713,
-        "mpiw_90_price": 10.9638,
-        "mpiw_95_price": 12.552,
+        "picp_90": 0.9399,
+        "picp_95": 0.9687,
+        "mpiw_90_price": 9.9038,
+        "mpiw_95_price": 12.8115,
         "clean_price_mae": 1.6043
       },
       "Illiquid": {
         "count": 291,
-        "picp_90": 0.9347,
+        "picp_90": 0.9244,
         "picp_95": 0.9794,
-        "mpiw_90_price": 5.9406,
-        "mpiw_95_price": 8.1736,
+        "mpiw_90_price": 5.5405,
+        "mpiw_95_price": 8.1874,
         "clean_price_mae": 1.0048
       },
       "Liquid": {
         "count": 389,
-        "picp_90": 0.9049,
-        "picp_95": 0.9357,
-        "mpiw_90_price": 2.5303,
-        "mpiw_95_price": 3.5085,
+        "picp_90": 0.91,
+        "picp_95": 0.9332,
+        "mpiw_90_price": 2.4464,
+        "mpiw_95_price": 3.5241,
         "clean_price_mae": 0.6506
       },
       "Semi-Liquid": {
         "count": 137,
-        "picp_90": 0.8905,
-        "picp_95": 0.9781,
-        "mpiw_90_price": 3.7001,
-        "mpiw_95_price": 5.9818,
+        "picp_90": 0.8978,
+        "picp_95": 0.9635,
+        "mpiw_90_price": 3.4884,
+        "mpiw_95_price": 5.6425,
         "clean_price_mae": 0.7168
       }
     },
     "by_instrument_type": {
       "Corporate Bond": {
         "count": 608,
-        "picp_90": 0.8997,
-        "picp_95": 0.9507,
-        "mpiw_90_price": 2.9185,
+        "picp_90": 0.9046,
+        "picp_95": 0.9441,
+        "mpiw_90_price": 3.0516,
         "clean_price_mae": 0.7367
       },
       "Structured Debt": {
         "count": 262,
-        "picp_90": 0.9198,
-        "picp_95": 0.9809,
-        "mpiw_90_price": 4.7138,
+        "picp_90": 0.9084,
+        "picp_95": 0.9847,
+        "mpiw_90_price": 4.9095,
         "clean_price_mae": 1.0597
       },
       "Unlisted Debenture": {
         "count": 330,
-        "picp_90": 0.9697,
-        "picp_95": 0.9697,
-        "mpiw_90_price": 13.3623,
+        "picp_90": 0.9636,
+        "picp_95": 0.9667,
+        "mpiw_90_price": 11.192,
         "clean_price_mae": 1.6138
       }
     }
@@ -220,84 +220,84 @@
       "ytm_mae_bps": 41.777
     },
     "calibration": {
-      "picp_90": 0.8792,
-      "picp_95": 0.935,
-      "mpiw_90_price": 8.4377,
-      "mpiw_95_price": 19.7506,
-      "mpiw_90_spread_bps": 231.315,
-      "mpiw_95_spread_bps": 545.923
+      "picp_90": 0.865,
+      "picp_95": 0.9417,
+      "mpiw_90_price": 7.4877,
+      "mpiw_95_price": 20.002,
+      "mpiw_90_spread_bps": 206.271,
+      "mpiw_95_spread_bps": 555.96
     },
     "uncertainty_correlations": {
-      "corr_spread_width95_vs_log_staleness": 0.3915,
-      "corr_spread_width95_vs_rating_notch": 0.3338,
-      "corr_price_width95_vs_mod_duration": 0.0628
+      "corr_spread_width95_vs_log_staleness": 0.3995,
+      "corr_spread_width95_vs_rating_notch": 0.3284,
+      "corr_price_width95_vs_mod_duration": 0.068
     },
     "by_liquidity_tier": {
       "Deeply-Illiquid": {
         "count": 409,
-        "picp_90": 0.9218,
-        "picp_95": 0.9682,
-        "mpiw_90_price": 14.4152,
-        "mpiw_95_price": 30.9364,
+        "picp_90": 0.9095,
+        "picp_95": 0.9804,
+        "mpiw_90_price": 13.1165,
+        "mpiw_95_price": 31.2244,
         "clean_price_mae": 2.1001
       },
       "Illiquid": {
         "count": 304,
-        "picp_90": 0.8816,
-        "picp_95": 0.9539,
-        "mpiw_90_price": 8.3835,
-        "mpiw_95_price": 21.8868,
+        "picp_90": 0.852,
+        "picp_95": 0.9605,
+        "mpiw_90_price": 7.1396,
+        "mpiw_95_price": 22.2776,
         "clean_price_mae": 1.546
       },
       "Liquid": {
         "count": 373,
-        "picp_90": 0.8204,
-        "picp_95": 0.8767,
-        "mpiw_90_price": 2.5087,
-        "mpiw_95_price": 5.5504,
+        "picp_90": 0.815,
+        "picp_95": 0.8794,
+        "mpiw_90_price": 2.281,
+        "mpiw_95_price": 5.612,
         "clean_price_mae": 0.9305
       },
       "Semi-Liquid": {
         "count": 114,
-        "picp_90": 0.9123,
+        "picp_90": 0.9035,
         "picp_95": 0.9561,
-        "mpiw_90_price": 6.5359,
-        "mpiw_95_price": 20.3845,
+        "mpiw_90_price": 5.2577,
+        "mpiw_95_price": 20.7538,
         "clean_price_mae": 1.0278
       }
     },
     "by_instrument_type": {
       "Corporate Bond": {
         "count": 598,
-        "picp_90": 0.8361,
-        "picp_95": 0.913,
-        "mpiw_90_price": 3.3778,
+        "picp_90": 0.8278,
+        "picp_95": 0.9231,
+        "mpiw_90_price": 3.2985,
         "clean_price_mae": 1.0321
       },
       "Structured Debt": {
         "count": 273,
-        "picp_90": 0.9853,
+        "picp_90": 0.9451,
         "picp_95": 1.0,
-        "mpiw_90_price": 13.6353,
+        "mpiw_90_price": 9.386,
         "clean_price_mae": 1.4236
       },
       "Unlisted Debenture": {
         "count": 329,
-        "picp_90": 0.8693,
-        "picp_95": 0.921,
-        "mpiw_90_price": 13.322,
+        "picp_90": 0.8663,
+        "picp_95": 0.9271,
+        "mpiw_90_price": 13.5271,
         "clean_price_mae": 2.3931
       }
     }
   },
   "throughput_benchmark": {
-    "benchmark_n": 25000,
-    "elapsed_seconds": 1.0953,
-    "throughput_instruments_per_sec": 22824.6,
-    "latency_ms_per_1000": 43.81,
-    "batch_1k_p50_ms": 51.87,
-    "batch_1k_p95_ms": 62.87,
-    "batch_1k_p99_ms": 63.61
+    "benchmark_n": 10000,
+    "elapsed_seconds": 0.3557,
+    "throughput_instruments_per_sec": 28116.4,
+    "latency_ms_per_1000": 35.57,
+    "batch_1k_p50_ms": 46.91,
+    "batch_1k_p95_ms": 51.15,
+    "batch_1k_p99_ms": 51.19
   },
-  "diagnostic_plot": "artifacts\\calibration_diagnostics.png"
+  "diagnostic_plot": "artifacts/calibration_diagnostics.png"
 }
