@@ -1,6 +1,6 @@
 **Submission Header:** Problem 2 – Illiquid Asset Valuation & Uncertainty Calibration  
 **Candidate Name:** Dhanuj Vardhan Goyal  
-**Institution & Roll Identifier:** Vellore Institute of Technology (VIT) | 23BAI10141  
+**Institution & Roll Identifier:** VIT Bhopal University | 23BAI10141  
 **GitHub Repository Link:** https://github.com/Dhanujvardhan/yubi-challenge-2  
 **Target Commit Hash:** `c51ce449116cab52e2e7f756f1dff0abcbf7a1bf` (frozen code baseline; HEAD adds this SHA)
 
